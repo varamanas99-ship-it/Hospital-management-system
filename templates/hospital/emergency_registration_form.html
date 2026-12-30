@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block title %}Emergency Registration | CarePlus Hospital{% endblock %}
+
+{% block content %}
+<section class="hms-page-header">
+    <div class="container">
+        <h1 class="fw-bold mb-2">Emergency Patient Registration</h1>
+        <p class="mb-0 opacity-75">Quickly register an arriving emergency patient. For life-threatening cases, call emergency services immediately.</p>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="hms-card p-4">
+                    <h2 class="h5 fw-bold mb-3">Patient Details</h2>
+                    <form method="post">
+                        {% csrf_token %}
+                        {% for field in form %}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                        {% endfor %}
+                        <button type="submit" class="btn btn-danger">Register Emergency Patient</button>
+                    </form>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="hms-card p-4">
+                    <h2 class="h5 fw-bold mb-3">Recent Emergency Registrations</h2>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead><tr><th>Patient</th><th>Symptoms</th><th>Arrived</th><th>Status</th></tr></thead>
+                            <tbody>
+                                {% for registration in recent_registrations %}
+                                <tr>
+                                    <td>{{ registration.patient_name }}{% if registration.age %}<br><small>{{ registration.age }} yrs</small>{% endif %}</td>
+                                    <td>{{ registration.symptoms|truncatewords:12 }}</td>
+                                    <td>{{ registration.registered_at|date:"d M, h:i A" }}</td>
+                                    <td>{{ registration.status }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="4" class="text-center text-muted">No emergency entries yet.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <a href="/django-admin/hospital/emergencyregistration/" class="btn btn-sm btn-outline-secondary">Manage emergency queue</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Beds | CarePlus HMS{% endblock %}
+
+{% block content %}
+<section class="hms-page-header py-4">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <span class="badge bg-light text-primary mb-1">Hospital Administration</span>
+            <h2 class="fw-bold mb-1">Manage Beds</h2>
+            <p class="mb-0 opacity-75">Add beds and update their ward or availability status.</p>
+        </div>
+        <a href="{% url 'admin_dashboard' %}" class="btn btn-light text-primary fw-semibold">
+            <i class="bi bi-arrow-left me-1"></i>Dashboard
+        </a>
+    </div>
+</section>
+
+<section class="py-4">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="hms-card p-4">
+                    <h5 class="fw-bold mb-3">
+                        {% if editing_bed %}Edit Bed {{ editing_bed.bed_number }}{% else %}Add New Bed{% endif %}
+                    </h5>
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger small">{{ form.non_field_errors.0 }}</div>
+                        {% endif %}
+                        {% for field in form %}
+                        <div class="mb-3">
+                            <label for="{{ field.id_for_label }}" class="form-label fw-semibold small">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors.0 }}</div>{% endif %}
+                        </div>
+                        {% endfor %}
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-hms">
+                                <i class="bi bi-save me-1"></i>{% if editing_bed %}Update Bed{% else %}Add Bed{% endif %}
+                            </button>
+                            {% if editing_bed %}
+                            <a href="{% url 'admin_beds' %}" class="btn btn-outline-secondary">Cancel</a>
+                            {% endif %}
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="hms-card p-4">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-hospital text-primary me-2"></i>Hospital Beds</h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle small mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Bed Number</th>
+                                    <th>Ward</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for bed in beds %}
+                                <tr>
+                                    <td class="fw-semibold">{{ bed.bed_number }}</td>
+                                    <td>{{ bed.ward }}</td>
+                                    <td>
+                                        {% if bed.status == 'Available' %}
+                                        <span class="badge bg-success-subtle text-success-emphasis">{{ bed.status }}</span>
+                                        {% elif bed.status == 'Occupied' %}
+                                        <span class="badge bg-danger-subtle text-danger-emphasis">{{ bed.status }}</span>
+                                        {% else %}
+                                        <span class="badge bg-warning-subtle text-warning-emphasis">{{ bed.status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="d-flex gap-1">
+                                            <a href="{% url 'admin_bed_edit' bed.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+                                            <form method="post" action="{% url 'admin_bed_delete' bed.pk %}" onsubmit="return confirm('Delete bed {{ bed.bed_number }}?');">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="4" class="text-center text-muted py-4">No beds added yet.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

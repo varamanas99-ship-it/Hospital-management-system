@@ -1,0 +1,557 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Dashboard | CarePlus Multi-Specialty Hospital{% endblock %}
+
+{% block content %}
+<section class="hms-page-header py-4">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <span class="badge bg-light text-primary mb-1">Hospital Administration</span>
+            <h2 class="fw-bold mb-0">Admin Control Dashboard</h2>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <div class="btn-group btn-group-sm" role="group" aria-label="Admin Portal">
+                <a href="{% url 'admin_dashboard' %}" class="btn btn-light text-primary fw-bold active">
+                    <i class="bi bi-person-gear me-1"></i>Admin Side
+                </a>
+            </div>
+            <a href="{% url 'admin_doctor_add' %}" class="btn btn-light text-primary btn-sm fw-semibold">
+                <i class="bi bi-person-plus me-1"></i>Add Doctor
+            </a>
+            <a href="{% url 'admin_bill_create' %}" class="btn btn-warning btn-sm fw-semibold">
+                <i class="bi bi-receipt me-1"></i>Generate Bill
+            </a>
+            <a href="{% url 'admin_lab_report_generate' %}" class="btn btn-light text-primary btn-sm fw-semibold">
+                <i class="bi bi-file-earmark-medical me-1"></i>Generate Lab Report
+            </a>
+            <a href="{% url 'admin_beds' %}" class="btn btn-light text-primary btn-sm fw-semibold">Manage Beds</a>
+        </div>
+    </div>
+</section>
+
+<section class="py-4">
+    <div class="container">
+        <!-- KPI Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3">
+                <div class="hms-card hms-stat-card p-3">
+                    <div class="text-muted small">Total Patients</div>
+                    <div class="fs-3 fw-bold text-primary">{{ stats.patients_count }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="hms-card hms-stat-card p-3">
+                    <div class="text-muted small">Total Doctors</div>
+                    <div class="fs-3 fw-bold text-info">{{ stats.doctors_count }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="hms-card hms-stat-card p-3">
+                    <div class="text-muted small">Appointments ({{ stats.pending_appointments }} Pending)</div>
+                    <div class="fs-3 fw-bold">{{ stats.appointments_count }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="hms-card hms-stat-card p-3">
+                    <div class="text-muted small">Collected Revenue</div>
+                    <div class="fs-3 fw-bold text-success">₹{{ stats.paid_revenue }}</div>
+                    <div class="small text-danger">Due: ₹{{ stats.unpaid_revenue }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Navigation -->
+        <ul class="nav nav-pills flex-wrap gap-2 mb-4">
+            <li class="nav-item">
+                <a class="nav-link {% if tab == 'overview' %}active{% endif %}" href="?tab=overview">Overview</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if tab == 'doctors' %}active{% endif %}" href="?tab=doctors">Doctors ({{ stats.doctors_count }})</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if tab == 'patients' %}active{% endif %}" href="?tab=patients">Patients ({{ stats.patients_count }})</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if tab == 'departments' %}active{% endif %}" href="?tab=departments">Departments ({{ stats.departments_count }})</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if tab == 'appointments' %}active{% endif %}" href="?tab=appointments">Appointments ({{ stats.appointments_count }})</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if tab == 'bills' %}active{% endif %}" href="?tab=bills">Billing ({{ bills.count }})</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if tab == 'prescriptions' %}active{% endif %}" href="?tab=prescriptions">Prescriptions ({{ prescriptions.count }})</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if tab == 'messages' %}active{% endif %}" href="?tab=messages">
+                    Inquiries
+                    {% if stats.unread_messages > 0 %}<span class="badge bg-danger ms-1">{{ stats.unread_messages }}</span>{% endif %}
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if tab == 'analytics' %}active{% endif %}" href="?tab=analytics">
+                    <i class="bi bi-graph-up-arrow me-1"></i>Analytics &amp; Reports
+                </a>
+            </li>
+        </ul>
+
+        <!-- ANALYTICS TAB -->
+        {% if tab == 'analytics' %}
+        <div class="hms-card p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+                <div>
+                    <h4 class="fw-bold mb-1"><i class="bi bi-graph-up-arrow text-primary me-2"></i>Hospital Analytics</h4>
+                    <p class="text-muted small mb-0">Review appointment activity, department workload, new patients and billing totals.</p>
+                </div>
+            </div>
+            <form method="get" action="{% url 'admin_dashboard' %}" class="row g-3 align-items-end">
+                <input type="hidden" name="tab" value="analytics">
+                <div class="col-sm-4 col-lg-3">
+                    {{ analytics_form.start_date.label_tag }}
+                    {{ analytics_form.start_date }}
+                    {% for error in analytics_form.start_date.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-sm-4 col-lg-3">
+                    {{ analytics_form.end_date.label_tag }}
+                    {{ analytics_form.end_date }}
+                    {% for error in analytics_form.end_date.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-sm-4 col-lg-6 d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-hms"><i class="bi bi-funnel me-1"></i>Apply dates</button>
+                    <button type="submit" name="export" value="csv" class="btn btn-outline-success">
+                        <i class="bi bi-download me-1"></i>Download CSV
+                    </button>
+                </div>
+            </form>
+            {% if analytics_form.non_field_errors %}
+            <div class="alert alert-danger mt-3 mb-0" role="alert">
+                {% for error in analytics_form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        {% if analytics %}
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-xl-3">
+                <div class="hms-card hms-stat-card p-3 h-100">
+                    <div class="text-muted small">Appointments</div>
+                    <div class="fs-3 fw-bold text-primary">{{ analytics.appointments }}</div>
+                    <div class="small text-muted">{{ analytics.completed_appointments }} completed</div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="hms-card hms-stat-card p-3 h-100">
+                    <div class="text-muted small">New Patients</div>
+                    <div class="fs-3 fw-bold text-info">{{ analytics.new_patients }}</div>
+                    <div class="small text-muted">Registered in selected period</div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="hms-card hms-stat-card p-3 h-100">
+                    <div class="text-muted small">Paid Revenue</div>
+                    <div class="fs-3 fw-bold text-success">₹{{ analytics.paid_revenue|floatformat:2 }}</div>
+                    <div class="small text-muted">{{ analytics.paid_bills }} paid bills</div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="hms-card hms-stat-card p-3 h-100">
+                    <div class="text-muted small">Outstanding</div>
+                    <div class="fs-3 fw-bold text-danger">₹{{ analytics.outstanding|floatformat:2 }}</div>
+                    <div class="small text-muted">{{ analytics.unpaid_bills }} unpaid bills</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <div class="col-lg-7">
+                <div class="hms-card p-4 h-100">
+                    <h5 class="fw-bold mb-1">Department Workload</h5>
+                    <p class="text-muted small mb-3">Appointments from {{ analytics.start_date|date:"d M Y" }} to {{ analytics.end_date|date:"d M Y" }}.</p>
+                    {% for row in analytics.departments %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between gap-2 small mb-1">
+                            <span class="fw-semibold">{{ row.department_name }}</span>
+                            <span>{{ row.appointments }} total &bull; {{ row.completed }} completed &bull; {{ row.pending }} pending</span>
+                        </div>
+                        <div class="progress" role="progressbar" aria-label="{{ row.department_name }} appointment share" aria-valuenow="{{ row.bar_percent }}" aria-valuemin="0" aria-valuemax="100" style="height: 10px;">
+                            <div class="progress-bar bg-primary" style="width: {{ row.bar_percent }}%;"></div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted mb-0">No appointments were found for this date range.</p>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="hms-card p-4 h-100">
+                    <h5 class="fw-bold mb-1">Appointment Status</h5>
+                    <p class="text-muted small mb-3">Current status counts for the selected period.</p>
+                    <div class="d-flex justify-content-between py-2 border-bottom"><span>Completed</span><strong class="text-success">{{ analytics.completed_appointments }}</strong></div>
+                    <div class="d-flex justify-content-between py-2 border-bottom"><span>Pending</span><strong class="text-warning">{{ analytics.pending_appointments }}</strong></div>
+                    <div class="d-flex justify-content-between py-2 border-bottom"><span>Cancelled</span><strong class="text-danger">{{ analytics.cancelled_appointments }}</strong></div>
+                    <div class="d-flex justify-content-between py-2"><span>Total</span><strong>{{ analytics.appointments }}</strong></div>
+                    <hr>
+                    <p class="text-muted small mb-0">Revenue is grouped by bill creation date; appointment metrics use appointment date.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="hms-card p-4">
+            <h5 class="fw-bold mb-1">Monthly Appointment Trend</h5>
+            <p class="text-muted small mb-3">Monthly totals within the selected period.</p>
+            {% for row in analytics.monthly_trend %}
+            <div class="row align-items-center g-2 mb-2">
+                <div class="col-3 col-sm-2 small fw-semibold">{{ row.label }}</div>
+                <div class="col">
+                    <div class="progress" role="progressbar" aria-label="{{ row.label }} appointments" aria-valuenow="{{ row.bar_percent }}" aria-valuemin="0" aria-valuemax="100" style="height: 14px;">
+                        <div class="progress-bar bg-info" style="width: {{ row.bar_percent }}%;"></div>
+                    </div>
+                </div>
+                <div class="col-2 col-sm-1 text-end fw-semibold">{{ row.appointments }}</div>
+            </div>
+            {% empty %}
+            <p class="text-muted mb-0">No appointment trend data is available for this period.</p>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endif %}
+
+        <!-- OVERVIEW TAB -->
+        {% if tab == 'overview' %}
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <div class="hms-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0">Recent Appointments</h5>
+                        <a href="?tab=appointments" class="btn btn-sm btn-outline-hms">View All</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle small mb-0">
+                            <thead class="table-light">
+                                <tr><th>ID</th><th>Patient</th><th>Doctor</th><th>Date</th><th>Status</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for apt in appointments|slice:":6" %}
+                                <tr>
+                                    <td class="fw-semibold">{{ apt.appointment_number }}</td>
+                                    <td>{{ apt.patient.user.get_display_name }}</td>
+                                    <td>Dr. {{ apt.doctor.user.get_display_name }}</td>
+                                    <td>{{ apt.appointment_date }}</td>
+                                    <td><span class="badge badge-status-{{ apt.status }}">{{ apt.status }}</span></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="hms-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0">Recent Bills</h5>
+                        <a href="{% url 'admin_bill_create' %}" class="btn btn-sm btn-hms">+ New Bill</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle small mb-0">
+                            <thead class="table-light">
+                                <tr><th>Bill #</th><th>Patient</th><th>Amount</th><th>Status</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for bill in bills|slice:":6" %}
+                                <tr>
+                                    <td><a href="{% url 'bill_detail' bill.pk %}" class="fw-semibold">{{ bill.bill_number }}</a></td>
+                                    <td>{{ bill.patient.user.get_display_name }}</td>
+                                    <td>₹{{ bill.total_amount }}</td>
+                                    <td><span class="badge badge-status-{{ bill.status }}">{{ bill.status }}</span></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- DOCTORS TAB -->
+        {% if tab == 'doctors' %}
+        <div class="hms-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Manage Doctors</h5>
+                <a href="{% url 'admin_doctor_add' %}" class="btn btn-hms btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Doctor</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle small mb-0">
+                    <thead class="table-light">
+                        <tr><th>Name</th><th>Department</th><th>Specialization</th><th>Fee</th><th>Schedule</th><th>Status</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for doc in doctors %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">Dr. {{ doc.user.get_display_name }}</div>
+                                <div class="text-muted">{{ doc.user.email }}</div>
+                            </td>
+                            <td>{{ doc.department.name }}</td>
+                            <td>{{ doc.specialization }}<br><span class="text-muted">{{ doc.qualification }}</span></td>
+                            <td>₹{{ doc.consultation_fee }}</td>
+                            <td>{{ doc.available_days }}<br><span class="text-muted">{{ doc.available_time }}</span></td>
+                            <td>
+                                {% if doc.is_available %}
+                                    <span class="badge bg-success-subtle text-success">Active</span>
+                                {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary">Paused</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <a href="{% url 'admin_doctor_edit' doc.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+                                    <form method="post" action="{% url 'admin_doctor_delete' doc.pk %}" onsubmit="return confirm('Delete Dr. {{ doc.user.get_display_name }}?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- PATIENTS TAB -->
+        {% if tab == 'patients' %}
+        <div class="hms-card p-4">
+            <h5 class="fw-bold mb-3">Manage Patients</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle small mb-0">
+                    <thead class="table-light">
+                        <tr><th>Code</th><th>Name</th><th>Contact</th><th>Gender / Blood</th><th>Registered</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for pat in patients %}
+                        <tr>
+                            <td class="fw-semibold">{{ pat.patient_code }}</td>
+                            <td>{{ pat.user.get_display_name }}</td>
+                            <td>{{ pat.user.phone|default:"-" }}<br><span class="text-muted">{{ pat.user.email }}</span></td>
+                            <td>{{ pat.gender }} &bull; <span class="badge bg-danger-subtle text-danger">{{ pat.blood_group }}</span></td>
+                            <td>{{ pat.created_at|date:"d M Y" }}</td>
+                            <td>
+                                <div class="d-flex gap-1 flex-wrap">
+                                    <a href="{% url 'admin_patient_chat' pat.pk %}" class="btn btn-sm btn-outline-success">
+                                        <i class="bi bi-chat-dots me-1"></i>Chat
+                                    </a>
+                                    <form method="post" action="{% url 'admin_patient_delete' pat.pk %}" onsubmit="return confirm('Delete patient {{ pat.user.get_display_name }}?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- DEPARTMENTS TAB -->
+        {% if tab == 'departments' %}
+        <div class="hms-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Manage Hospital Departments</h5>
+                <a href="{% url 'admin_department_add' %}" class="btn btn-hms btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Department</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle small mb-0">
+                    <thead class="table-light">
+                        <tr><th>Department</th><th>Floor</th><th>Ext</th><th>Doctors</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for dept in departments %}
+                        <tr>
+                            <td class="fw-semibold"><i class="bi {{ dept.icon }} text-primary me-2"></i>{{ dept.name }}</td>
+                            <td>{{ dept.floor }}</td>
+                            <td>Ext. {{ dept.phone_ext }}</td>
+                            <td>{{ dept.doctor_count }}</td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <a href="{% url 'admin_department_edit' dept.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+                                    <form method="post" action="{% url 'admin_department_delete' dept.pk %}" onsubmit="return confirm('Delete department {{ dept.name }}?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- APPOINTMENTS TAB -->
+        {% if tab == 'appointments' %}
+        <div class="hms-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">All Appointments</h5>
+                <span class="small text-muted">Manage statuses and generate bills</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle small mb-0">
+                    <thead class="table-light">
+                        <tr><th>Apt #</th><th>Patient</th><th>Doctor</th><th>Date &amp; Time</th><th>Status</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for apt in appointments %}
+                        <tr>
+                            <td class="fw-semibold">{{ apt.appointment_number }}</td>
+                            <td>{{ apt.patient.user.get_display_name }}</td>
+                            <td>Dr. {{ apt.doctor.user.get_display_name }}<br><span class="text-muted">{{ apt.department.name }}</span></td>
+                            <td>{{ apt.appointment_date }}<br><span class="text-muted">{{ apt.appointment_time }}</span></td>
+                            <td><span class="badge badge-status-{{ apt.status }}">{{ apt.status }}</span></td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <form method="post" action="{% url 'update_appointment_status' apt.pk %}" class="d-flex gap-1">
+                                        {% csrf_token %}
+                                        <select name="status" class="form-select form-select-sm" style="width: auto;">
+                                            <option value="Pending" {% if apt.status == 'Pending' %}selected{% endif %}>Pending</option>
+                                            <option value="Confirmed" {% if apt.status == 'Confirmed' %}selected{% endif %}>Confirmed</option>
+                                            <option value="Completed" {% if apt.status == 'Completed' %}selected{% endif %}>Completed</option>
+                                            <option value="Cancelled" {% if apt.status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+                                    </form>
+                                    {% if not apt.bill %}
+                                    <a href="{% url 'admin_bill_create' %}?appointment={{ apt.pk }}" class="btn btn-sm btn-outline-success">Generate Bill</a>
+                                    {% else %}
+                                    <a href="{% url 'bill_detail' apt.bill.pk %}" class="btn btn-sm btn-outline-secondary">View Bill</a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- BILLING TAB -->
+        {% if tab == 'bills' %}
+        <div class="hms-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Hospital Billing &amp; Invoices</h5>
+                <a href="{% url 'admin_bill_create' %}" class="btn btn-hms btn-sm">+ Generate New Bill</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle small mb-0">
+                    <thead class="table-light">
+                        <tr><th>Bill #</th><th>Patient</th><th>Consultation</th><th>Med + Lab + Other</th><th>Total</th><th>Status</th><th>Action</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for bill in bills %}
+                        <tr>
+                            <td class="fw-semibold">{{ bill.bill_number }}</td>
+                            <td>{{ bill.patient.user.get_display_name }}</td>
+                            <td>₹{{ bill.consultation_fee }}</td>
+                            <td>₹{{ bill.medicine_charges }} + ₹{{ bill.lab_charges }} + ₹{{ bill.other_charges }}</td>
+                            <td class="fw-bold">₹{{ bill.total_amount }}</td>
+                            <td><span class="badge badge-status-{{ bill.status }}">{{ bill.status }}</span></td>
+                            <td>
+                                <a href="{% url 'bill_detail' bill.pk %}" class="btn btn-sm btn-outline-primary">Open / Print</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- PRESCRIPTIONS TAB -->
+        {% if tab == 'prescriptions' %}
+        <div class="hms-card p-4">
+            <h5 class="fw-bold mb-3">All Digital Prescriptions</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle small mb-0">
+                    <thead class="table-light">
+                        <tr><th>Patient</th><th>Doctor</th><th>Diagnosis</th><th>Medicines</th><th>Date</th><th>Action</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for rx in prescriptions %}
+                        <tr>
+                            <td>{{ rx.patient.user.get_display_name }}</td>
+                            <td>Dr. {{ rx.doctor.user.get_display_name }}</td>
+                            <td>{{ rx.diagnosis }}</td>
+                            <td>{{ rx.items.count }} Medicine{{ rx.items.count|pluralize }}</td>
+                            <td>{{ rx.created_at|date:"d M Y" }}</td>
+                            <td>
+                                <div class="d-flex gap-1 flex-wrap">
+                                    <a href="{% url 'prescription_detail' rx.pk %}" class="btn btn-sm btn-outline-success">View / Print</a>
+                                    <form method="post" action="{% url 'admin_prescription_delete' rx.pk %}" onsubmit="return confirm('Delete this prescription?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- CONTACT MESSAGES TAB -->
+        {% if tab == 'messages' %}
+        <div class="hms-card p-4">
+            <h5 class="fw-bold mb-3">Contact Us Inquiries</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle small mb-0">
+                    <thead class="table-light">
+                        <tr><th>Sender</th><th>Subject &amp; Message</th><th>Date</th><th>Status</th><th>Action</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for msg in messages_list %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ msg.name }}</div>
+                                <div class="text-muted">{{ msg.email }}</div>
+                                <div class="text-muted">{{ msg.phone }}</div>
+                            </td>
+                            <td style="max-width: 360px;">
+                                <div class="fw-semibold">{{ msg.subject }}</div>
+                                <div class="text-muted">{{ msg.message }}</div>
+                            </td>
+                            <td>{{ msg.created_at|date:"d M Y" }}</td>
+                            <td>
+                                {% if msg.is_resolved %}
+                                    <span class="badge bg-success-subtle text-success">Resolved</span>
+                                {% else %}
+                                    <span class="badge bg-warning-subtle text-warning-emphasis">Open</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form method="post" action="{% url 'admin_message_resolve' msg.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">
+                                        {% if msg.is_resolved %}Reopen{% else %}Mark Resolved{% endif %}
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-4">No inquiries received yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

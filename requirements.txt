@@ -1,0 +1,6 @@
+Django>=6.1,<6.2
+django-allauth[socialaccount]>=65.13,<66.0
+Pillow>=13.0
+channels[daphne]>=4.3,<5.0
+channels-redis>=4.2,<5.0
+pypdf>=6.5,<7.0

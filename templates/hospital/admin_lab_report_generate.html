@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+
+{% block title %}Generate Lab Report | CarePlus HMS{% endblock %}
+
+{% block content %}
+<section class="hms-page-header py-4">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <span class="badge bg-light text-primary mb-1">Laboratory Report</span>
+            <h2 class="fw-bold mb-1">Generate Lab Report</h2>
+            <p class="mb-0 opacity-75">Select a patient, doctor, tests and enter the results.</p>
+        </div>
+        <a href="{% url 'admin_dashboard' %}" class="btn btn-light text-primary fw-semibold">
+            <i class="bi bi-arrow-left me-1"></i>Dashboard
+        </a>
+    </div>
+</section>
+
+<section class="py-4">
+    <div class="container">
+        <form method="post">
+            {% csrf_token %}
+            <div class="hms-card p-4 mb-4">
+                <div class="mb-3">
+                    <label for="lab-report-patient" class="form-label fw-semibold">Patient <span class="text-danger">*</span></label>
+                    <select id="lab-report-patient" name="patient" class="form-select" required>
+                        <option value="">-- Select Patient --</option>
+                        {% for patient in patients %}
+                        <option value="{{ patient.pk }}" {% if selected_patient_id == patient.pk|stringformat:"s" %}selected{% endif %}>
+                            {{ patient.user.get_display_name }} ({{ patient.patient_code }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="lab-report-doctor" class="form-label fw-semibold">Requested By Doctor <span class="text-danger">*</span></label>
+                    <select id="lab-report-doctor" name="doctor" class="form-select" required>
+                        <option value="">-- Select Doctor --</option>
+                        {% for doctor in doctors %}
+                        <option value="{{ doctor.pk }}" {% if selected_doctor_id == doctor.pk|stringformat:"s" %}selected{% endif %}>
+                            Dr. {{ doctor.user.get_display_name }}{% if doctor.department %} - {{ doctor.department.name }}{% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            {% for group in lab_tests %}
+            <div class="hms-card p-3 p-md-4 mb-4 lab-test-group">
+                <h3 class="h5 fw-bold mb-3">
+                    <i class="bi {{ group.icon }} text-primary me-2"></i>{{ group.category }}
+                </h3>
+                <div class="row g-3">
+                    {% for test in group.tests %}
+                    <div class="col-lg-6">
+                        <label class="lab-test-option w-100">
+                            <input type="checkbox"
+                                   class="form-check-input lab-report-test-checkbox"
+                                   name="test_names"
+                                   value="{{ test.value }}"
+                                   data-result-key="{{ test.key }}"
+                                   {% if test.value in selected_test_values %}checked{% endif %}>
+                            <span class="lab-test-check-icon"><i class="bi bi-check-lg"></i></span>
+                            <span><strong>{{ test.name }}</strong></span>
+                        </label>
+                        <div class="lab-report-result-field d-none mt-2" data-result-for="{{ test.key }}">
+                            <label for="result-{{ test.key }}" class="form-label small fw-semibold">Result for {{ test.name }}</label>
+                            <textarea id="result-{{ test.key }}" name="result_{{ test.key }}" class="form-control" rows="2" placeholder="Enter result / value"></textarea>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+
+            <div class="hms-card p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <strong>Selected tests:</strong>
+                    <span id="lab-report-test-count" class="badge bg-primary rounded-pill">0</span>
+                </div>
+                <button type="submit" class="btn btn-hms">
+                    <i class="bi bi-file-earmark-medical me-1"></i>Generate Report
+                </button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const checkboxes = Array.from(document.querySelectorAll('.lab-report-test-checkbox'));
+    const countBadge = document.getElementById('lab-report-test-count');
+
+    function syncTestSelection() {
+        let selectedCount = 0;
+        checkboxes.forEach(function (checkbox) {
+            const resultField = document.querySelector(
+                '[data-result-for="' + checkbox.dataset.resultKey + '"]'
+            );
+            const textarea = resultField.querySelector('textarea');
+            resultField.classList.toggle('d-none', !checkbox.checked);
+            textarea.required = checkbox.checked;
+            if (checkbox.checked) selectedCount += 1;
+        });
+        countBadge.textContent = selectedCount;
+    }
+
+    checkboxes.forEach(function (checkbox) {
+        checkbox.addEventListener('change', syncTestSelection);
+    });
+    syncTestSelection();
+});
+</script>
+{% endblock %}

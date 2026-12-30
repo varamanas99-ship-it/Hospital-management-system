@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+
+{% block title %}Prescription #{{ prescription.pk }} | CarePlus Multi-Specialty Hospital{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-9">
+                <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+                    <a href="{% url 'dashboard_redirect' %}" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+                    </a>
+                    <button type="button" onclick="window.print()" class="btn btn-hms btn-sm" title="Choose Save as PDF in the print dialog">
+                        <i class="bi bi-file-earmark-pdf me-1"></i>Download PDF / Print
+                    </button>
+                </div>
+
+                <div class="hms-card p-4 p-md-5">
+                    <!-- Header -->
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 pb-4 border-bottom mb-4">
+                        <div>
+                            <h3 class="fw-bold text-primary mb-1"><i class="bi bi-hospital-fill me-2"></i>CarePlus Multi-Specialty Hospital</h3>
+                            <div class="small text-muted">SG Highway, Bodakdev, Ahmedabad &bull; +91 79 4000 9111</div>
+                        </div>
+                        <div class="text-md-end">
+                            <span class="badge bg-success-subtle text-success fs-6 px-3 py-2">Digital Rx #{{ prescription.pk }}</span>
+                            <div class="small text-muted mt-1">Date: {{ prescription.created_at|date:"d M Y" }}</div>
+                        </div>
+                    </div>
+
+                    <!-- Patient & Doctor Details -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <div class="p-3 bg-light rounded-3 h-100 small">
+                                <div class="text-uppercase text-muted fw-semibold mb-1">Patient Details</div>
+                                <div class="fw-bold fs-6">{{ prescription.patient.user.get_display_name }}</div>
+                                <div>ID: {{ prescription.patient.patient_code }} &bull; {{ prescription.patient.gender }} &bull; Blood: {{ prescription.patient.blood_group }}</div>
+                                <div>Phone: {{ prescription.patient.user.phone|default:"-" }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 bg-light rounded-3 h-100 small">
+                                <div class="text-uppercase text-muted fw-semibold mb-1">Prescribed By</div>
+                                <div class="fw-bold fs-6">Dr. {{ prescription.doctor.user.get_display_name }}</div>
+                                <div>{{ prescription.doctor.qualification }} &bull; {{ prescription.doctor.specialization }}</div>
+                                <div>Department: {{ prescription.doctor.department.name }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Diagnosis -->
+                    <div class="mb-4">
+                        <h6 class="text-uppercase text-muted small fw-bold">Clinical Diagnosis</h6>
+                        <p class="fs-5 fw-semibold mb-0">{{ prescription.diagnosis }}</p>
+                    </div>
+
+                    <!-- Medicines Table -->
+                    <h6 class="text-uppercase text-muted small fw-bold mb-2"><i class="bi bi-capsule me-1"></i>Rx &mdash; Prescribed Medicines</h6>
+                    <div class="table-responsive mb-4">
+                        <table class="table table-bordered align-middle small">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Medicine Name</th>
+                                    <th>Dosage</th>
+                                    <th>Frequency</th>
+                                    <th>Duration</th>
+                                    <th>Instructions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in prescription.items.all %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td class="fw-semibold">{{ item.medicine_name }}</td>
+                                    <td>{{ item.dosage|default:"-" }}</td>
+                                    <td>{{ item.frequency|default:"-" }}</td>
+                                    <td>{{ item.duration|default:"-" }}</td>
+                                    <td>{{ item.instructions|default:"-" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {% if prescription.notes %}
+                    <div class="mb-4">
+                        <h6 class="text-uppercase text-muted small fw-bold">Doctor's Advice &amp; Notes</h6>
+                        <p class="mb-0 text-muted">{{ prescription.notes }}</p>
+                    </div>
+                    {% endif %}
+
+                    <div class="d-flex justify-content-between align-items-end pt-4 border-top small text-muted">
+                        <div>
+                            {% if prescription.follow_up_date %}
+                            <strong>Recommended Follow-up:</strong> {{ prescription.follow_up_date }}
+                            {% endif %}
+                        </div>
+                        <div class="text-end">
+                            <div class="fw-bold text-dark">Dr. {{ prescription.doctor.user.get_display_name }}</div>
+                            <div>Authorized Digital Signature</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

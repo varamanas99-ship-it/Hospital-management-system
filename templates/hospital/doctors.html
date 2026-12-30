@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% block title %}Doctors | CarePlus Multi-Specialty Hospital{% endblock %}
+
+{% block content %}
+<section class="hms-page-header">
+    <div class="container">
+        <h1 class="fw-bold mb-2">Our Specialist Doctors</h1>
+        <p class="mb-0 opacity-75">Find experienced doctors across departments, inspect qualifications, and book your consultation.</p>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <!-- Search & Filter Bar -->
+        <form method="get" class="hms-card p-3 p-md-4 mb-4">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label small fw-semibold">Search Doctor or Specialization</label>
+                    <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="e.g. Dr. Mehta, Cardiologist...">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Filter by Department</label>
+                    <select name="department" class="form-select">
+                        <option value="">All Departments</option>
+                        {% for dept in departments %}
+                            <option value="{{ dept.id }}" {% if selected_dept == dept.id|stringformat:"s" %}selected{% endif %}>{{ dept.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-hms flex-grow-1"><i class="bi bi-search me-1"></i>Filter</button>
+                    <a href="{% url 'doctors' %}" class="btn btn-outline-secondary">Reset</a>
+                </div>
+            </div>
+        </form>
+
+        <!-- Doctor Cards -->
+        <div class="row g-4">
+            {% for doc in doctors %}
+            <div class="col-md-6 col-lg-4">
+                <div class="hms-card hms-card-hover h-100 p-4 d-flex flex-column">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="hms-avatar">
+                            {{ doc.user.first_name|slice:":1" }}{{ doc.user.last_name|slice:":1" }}
+                        </div>
+                        <div>
+                            <h5 class="fw-bold mb-0">Dr. {{ doc.user.get_display_name }}</h5>
+                            <div class="text-primary small fw-semibold">{{ doc.specialization }}</div>
+                            <span class="badge bg-info-subtle text-info-emphasis mt-1">{{ doc.department.name }}</span>
+                            <div class="small text-warning mt-1">
+                                {% if doc.review_count %}★ {{ doc.review_average|floatformat:1 }}/5 ({{ doc.review_count }} reviews){% else %}Not reviewed yet{% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <ul class="list-unstyled small text-muted d-grid gap-1 mb-3">
+                        <li><i class="bi bi-mortarboard me-2 text-primary"></i><strong>Qualification:</strong> {{ doc.qualification }}</li>
+                        <li><i class="bi bi-briefcase me-2 text-primary"></i><strong>Experience:</strong> {{ doc.experience_years }} Years</li>
+                        <li><i class="bi bi-calendar-week me-2 text-primary"></i><strong>Schedule:</strong> {{ doc.available_days }} ({{ doc.available_time }})</li>
+                        <li><i class="bi bi-currency-rupee me-2 text-success"></i><strong>Consultation Fee:</strong> ₹{{ doc.consultation_fee }}</li>
+                    </ul>
+
+                    {% if doc.bio %}
+                    <p class="small text-muted flex-grow-1">{{ doc.bio }}</p>
+                    {% endif %}
+                    {% for review in doc.reviews.all|slice:":2" %}
+                    <div class="small border-top pt-2 mt-2">
+                        <span class="text-warning">★ {{ review.rating }}/5</span>
+                        {% if review.comment %}<span class="text-muted">{{ review.comment|truncatewords:18 }}</span>{% endif %}
+                    </div>
+                    {% endfor %}
+
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top mt-auto">
+                        {% if doc.is_available %}
+                            <span class="badge bg-success-subtle text-success"><i class="bi bi-circle-fill me-1 small"></i>Available</span>
+                            <a href="{% url 'book_appointment' %}?doctor={{ doc.id }}" class="btn btn-hms btn-sm">
+                                <i class="bi bi-calendar-plus me-1"></i>Book Appointment
+                            </a>
+                        {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary">Currently Unavailable</span>
+                            <button class="btn btn-secondary btn-sm" disabled>Unavailable</button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12">
+                <div class="hms-card p-5 text-center">
+                    <i class="bi bi-search fs-1 text-muted"></i>
+                    <h5 class="mt-3">No Doctors Matched Your Filter</h5>
+                    <p class="text-muted">Try clearing your search or choosing another department.</p>
+                    <a href="{% url 'doctors' %}" class="btn btn-hms btn-sm">Show All Doctors</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

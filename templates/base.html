@@ -1,0 +1,260 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CarePlus Multi-Specialty Hospital{% endblock %}</title>
+    <!-- Bootstrap 5.3 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom CSS3 -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=careplus-ai-6">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Top Info Bar -->
+    <div class="hms-topbar py-2">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex flex-wrap gap-3">
+                <span><i class="bi bi-telephone-fill text-info me-1"></i> Emergency 24/7: +91 79 4000 9111</span>
+                <span class="d-none d-md-inline"><i class="bi bi-envelope-fill text-info me-1"></i> care@careplus-hospital.in</span>
+            </div>
+            <div class="d-none d-sm-block">
+                <span><i class="bi bi-geo-alt-fill text-info me-1"></i> SG Highway, Ahmedabad, Gujarat</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Navbar -->
+    <nav class="navbar navbar-expand-lg hms-navbar sticky-top">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-dark" href="{% if user.is_authenticated and user.is_admin_role %}{% url 'admin_dashboard' %}{% elif user.is_authenticated and user.is_doctor_role %}{% url 'doctor_dashboard' %}{% else %}{% url 'home' %}{% endif %}">
+                <span class="hms-brand-icon"><i class="bi bi-hospital-fill"></i></span>
+                <span>CarePlus <span class="text-primary">HMS</span></span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                {% if not user.is_authenticated or user.is_patient_role %}
+                <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-1">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'home' %}">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'about' %}active{% endif %}" href="{% url 'about' %}">About Us</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'departments' %}active{% endif %}" href="{% url 'departments' %}">Departments</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'doctors' %}active{% endif %}" href="{% url 'doctors' %}">Doctors</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'book_appointment' %}active{% endif %}" href="{% url 'book_appointment' %}">Book Appointment</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'contact' %}active{% endif %}" href="{% url 'contact' %}">Contact Us</a>
+                    </li>
+                </ul>
+                {% endif %}
+
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    {% if user.is_authenticated %}
+                        {% if user.is_admin_role %}
+                            <a href="{% url 'admin_dashboard' %}" class="btn btn-hms btn-sm px-3">
+                                <i class="bi bi-person-gear me-1"></i>Admin Side
+                            </a>
+                        {% else %}
+                            <a href="{% url 'dashboard_redirect' %}" class="btn btn-hms btn-sm px-3">
+                                <i class="bi bi-speedometer2 me-1"></i>
+                                {% if user.is_doctor_role %}Doctor{% else %}Patient{% endif %} Dashboard
+                            </a>
+                        {% endif %}
+                        <a href="{% url 'logout' %}" class="btn btn-outline-secondary btn-sm px-3">
+                            <i class="bi bi-box-arrow-right me-1"></i>Logout
+                        </a>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="btn btn-outline-hms btn-sm px-3">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>Login
+                        </a>
+                        <a href="{% url 'register' %}" class="btn btn-hms btn-sm px-3">
+                            <i class="bi bi-person-plus me-1"></i>Patient Register
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash Messages -->
+    {% if messages %}
+    <div class="container mt-3 no-print">
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="hms-footer pt-5 pb-4 mt-5">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <h5 class="text-white fw-bold mb-3">
+                        <i class="bi bi-hospital-fill text-info me-2"></i>CarePlus HMS
+                    </h5>
+                    <p class="small">
+                        A modern multi-specialty hospital delivering compassionate patient care, specialist consultations, digital prescriptions, and transparent billing.
+                    </p>
+                </div>
+                {% if not user.is_authenticated or user.is_patient_role %}
+                <div class="col-6 col-lg-2">
+                    <h6 class="text-white fw-semibold mb-3">Quick Links</h6>
+                    <ul class="list-unstyled small d-grid gap-2">
+                        <li><a href="{% url 'home' %}">Home</a></li>
+                        <li><a href="{% url 'about' %}">About Us</a></li>
+                        <li><a href="{% url 'doctors' %}">Our Doctors</a></li>
+                        <li><a href="{% url 'departments' %}">Departments</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <h6 class="text-white fw-semibold mb-3">Patient Services</h6>
+                    <ul class="list-unstyled small d-grid gap-2">
+                        <li><a href="{% url 'book_appointment' %}">Book Appointment</a></li>
+                        <li><a href="{% url 'register' %}">Patient Registration</a></li>
+                        <li><a href="{% url 'login' %}">Portal Login</a></li>
+                        <li><a href="{% url 'contact' %}">Contact & Emergency</a></li>
+                    </ul>
+                </div>
+                {% else %}
+                <div class="col-lg-5">
+                    {% if user.is_admin_role %}
+                    <h6 class="text-white fw-semibold mb-3">Administration Portal</h6>
+                    <p class="small mb-0">You are currently in Admin Mode. Patient and Doctor portals require their own login credentials.</p>
+                    {% else %}
+                    <h6 class="text-white fw-semibold mb-3">Doctor Portal</h6>
+                    <p class="small mb-0">You are currently in the Doctor Portal. Patient and Admin portals require their own login credentials.</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+                <div class="col-lg-3">
+                    <h6 class="text-white fw-semibold mb-3">Hospital Hours</h6>
+                    <p class="small mb-1"><i class="bi bi-clock text-info me-2"></i>OPD: Mon - Sat, 9 AM - 6 PM</p>
+                    <p class="small mb-1"><i class="bi bi-shield-plus text-danger me-2"></i>Emergency & Trauma: 24 x 7</p>
+                    <p class="small mb-0"><i class="bi bi-telephone text-info me-2"></i>+91 79 4000 9111</p>
+                </div>
+            </div>
+            <hr class="border-secondary my-4">
+            <div class="d-flex flex-wrap justify-content-between small">
+                <span>&copy; 2026 CarePlus Multi-Specialty Hospital. All rights reserved.</span>
+                <span>Hospital Management System &bull; Django &amp; Bootstrap 5</span>
+            </div>
+        </div>
+    </footer>
+
+    {% if not user.is_authenticated or not user.is_admin_role %}
+    <!-- Floating AI Chat Assistant -->
+    <button type="button" id="hms-chatbot-toggle" class="btn btn-hms hms-chatbot-launcher no-print" aria-label="Open CarePlus AI Assistant" aria-controls="hms-chatbot-panel" aria-expanded="false">
+        <i class="bi bi-chat-dots-fill fs-5"></i>
+        <span class="fw-semibold">CarePlus Assistant</span>
+    </button>
+
+    <section id="hms-chatbot-panel" class="hms-chatbot-panel d-none no-print" data-api-url="{% url 'api_assistant' %}" data-csrf="{{ csrf_token }}" role="dialog" aria-modal="false" aria-labelledby="hms-chatbot-title">
+        <header class="hms-chatbot-header">
+            <div class="hms-chatbot-brand">
+                <span class="hms-chatbot-avatar"><i class="bi bi-heart-pulse-fill"></i></span>
+                <div class="min-w-0">
+                    <h2 id="hms-chatbot-title">CarePlus AI</h2>
+                    <div class="hms-chatbot-online"><span></span> Hospital support assistant</div>
+                </div>
+            </div>
+            <div class="hms-chatbot-tools">
+                <button type="button" id="hms-chatbot-clear" class="hms-chatbot-icon-btn" aria-label="Clear conversation" title="Clear conversation">
+                    <i class="bi bi-trash3"></i>
+                </button>
+                <button type="button" id="hms-chatbot-expand" class="hms-chatbot-icon-btn" aria-label="Expand chat" aria-pressed="false" title="Expand chat">
+                    <i class="bi bi-arrows-angle-expand"></i>
+                </button>
+                <button type="button" id="hms-chatbot-close" class="hms-chatbot-icon-btn" aria-label="Close chat" title="Close chat">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="hms-chatbot-settings">
+            <label for="hms-voice-lang"><i class="bi bi-globe2 me-1"></i>Language</label>
+            <select id="hms-voice-lang" class="form-select form-select-sm" aria-label="Assistant language">
+                <option value="en-IN">English</option>
+                <option value="gu-IN">ગુજરાતી</option>
+                <option value="hi-IN">हिन्दी</option>
+            </select>
+            <label class="hms-chatbot-setting-toggle" for="hms-voice-reply-toggle">
+                <input type="checkbox" id="hms-voice-reply-toggle" checked>
+                <span>Read replies</span>
+            </label>
+            <label class="hms-chatbot-setting-toggle" for="hms-autonav-toggle">
+                <input type="checkbox" id="hms-autonav-toggle">
+                <span>Auto-open</span>
+            </label>
+        </div>
+
+        <div id="hms-chatbot-messages" class="hms-chatbot-messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+
+        <div class="hms-chatbot-suggestions">
+            <div class="hms-chatbot-suggestions-label">Try asking</div>
+            <div class="hms-chatbot-suggestions-list">
+                <button type="button" class="hms-quick-chip" data-query="Book appointment"><i class="bi bi-calendar2-check"></i>Book appointment</button>
+                <button type="button" class="hms-quick-chip" data-query="I have fever and cough"><i class="bi bi-heart-pulse"></i>Check symptoms</button>
+                <button type="button" class="hms-quick-chip" data-query="Show doctors"><i class="bi bi-person-badge"></i>Find a doctor</button>
+                <button type="button" class="hms-quick-chip" data-query="My bills"><i class="bi bi-receipt"></i>My bills</button>
+                <button type="button" class="hms-quick-chip" data-query="My prescriptions"><i class="bi bi-capsule"></i>Prescriptions</button>
+                <button type="button" class="hms-quick-chip" data-query="Book appointment"><i class="bi bi-calendar2-plus"></i>AI Appointment Booking</button>
+                <button type="button" class="hms-quick-chip" data-query="Find the right specialist for my symptoms"><i class="bi bi-person-badge-fill"></i>AI Doctor Finder</button>
+                <button type="button" class="hms-quick-chip" data-action="voice"><i class="bi bi-mic-fill"></i>AI Voice Assistant</button>
+                <button type="button" class="hms-quick-chip" data-action="language"><i class="bi bi-globe2"></i>Multilingual AI</button>
+                <button type="button" class="hms-quick-chip" data-query="Explain the terms in my medical report"><i class="bi bi-file-medical"></i>Medical Report Explainer</button>
+                <button type="button" class="hms-quick-chip" data-query="Give me general information about a medicine"><i class="bi bi-capsule-pill"></i>Medicine Information</button>
+                <button type="button" class="hms-quick-chip" data-query="Help me find a hospital department"><i class="bi bi-signpost-2"></i>Hospital Navigation</button>
+                <button type="button" class="hms-quick-chip" data-query="Show frequently asked questions"><i class="bi bi-question-circle"></i>Smart FAQ</button>
+                <button type="button" class="hms-quick-chip" data-query="Show my previous chat history"><i class="bi bi-clock-history"></i>AI Chat History</button>
+                <button type="button" class="hms-quick-chip" data-query="Emergency help"><i class="bi bi-exclamation-triangle"></i>Emergency Assistant</button>
+                <button type="button" class="hms-quick-chip" data-query="Show my appointment reminder"><i class="bi bi-bell"></i>Appointment Reminder</button>
+                <button type="button" class="hms-quick-chip" data-query="Give feedback and rating for the assistant"><i class="bi bi-star"></i>Feedback &amp; Rating</button>
+            </div>
+        </div>
+
+        <div class="hms-chatbot-composer-wrap">
+            <div id="hms-voice-status" class="hms-chatbot-status" aria-live="polite">Ask about appointments, doctors or hospital services.</div>
+            <form id="hms-chatbot-form" class="hms-chatbot-composer">
+                <button type="button" id="hms-chatbot-mic" class="hms-chatbot-mic" aria-label="Speak your message" title="Speak your message">
+                    <i class="bi bi-mic-fill"></i>
+                </button>
+                <textarea id="hms-chatbot-input" rows="1" maxlength="1000" placeholder="Message CarePlus Assistant..." aria-label="Message CarePlus Assistant"></textarea>
+                <button type="submit" id="hms-chatbot-send" class="hms-chatbot-send" aria-label="Send message" disabled>
+                    <i class="bi bi-arrow-up"></i>
+                </button>
+            </form>
+            <p class="hms-chatbot-disclaimer">For emergencies, call <a href="tel:+917940009111">+91 79 4000 9111</a>. This assistant does not replace medical advice.</p>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Bootstrap 5.3 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/main.js' %}"></script>
+    <script src="{% static 'js/assistant.js' %}?v=careplus-ai-11"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,550 @@
+{% extends 'base.html' %}
+
+{% block title %}Patient Dashboard | CarePlus Multi-Specialty Hospital{% endblock %}
+
+{% block content %}
+<section class="hms-page-header py-4">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <span class="badge bg-light text-primary mb-1">Patient Portal &bull; {{ patient.patient_code }}</span>
+            <h2 class="fw-bold mb-0">Welcome, {{ user.get_display_name }}</h2>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'patient_admin_chat' %}" class="btn btn-light text-primary fw-semibold">
+                <i class="bi bi-chat-dots me-2"></i>Chat with Admin
+            </a>
+            <a href="{% url 'book_appointment' %}" class="btn btn-light text-primary fw-semibold">
+                <i class="bi bi-calendar-plus me-2"></i>Book New Appointment
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="py-4">
+    <div class="container">
+        <!-- Summary Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-sm-6 col-lg-3">
+                <div class="hms-card hms-stat-card p-3">
+                    <div class="text-muted small">Upcoming Appointments</div>
+                    <div class="fs-3 fw-bold text-primary">{{ upcoming_count }}</div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="hms-card hms-stat-card p-3">
+                    <div class="text-muted small">Total Appointments</div>
+                    <div class="fs-3 fw-bold">{{ appointments.count }}</div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="hms-card hms-stat-card p-3">
+                    <div class="text-muted small">Prescriptions</div>
+                    <div class="fs-3 fw-bold text-success">{{ prescriptions.count }}</div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="hms-card hms-stat-card p-3">
+                    <div class="text-muted small">Total Bill Amount</div>
+                    <div class="fs-3 fw-bold text-primary">₹{{ total_billed }}</div>
+                    <div class="small {% if total_due > 0 %}text-danger{% else %}text-success{% endif %}">
+                        Pending: ₹{{ total_due }} &bull; Paid: ₹{{ total_paid }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Care Tools -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-4">
+                <div class="hms-card p-4 h-100">
+                    <h5 class="fw-bold mb-2"><i class="bi bi-journal-medical text-primary me-2"></i>AI Health Journal</h5>
+                    <p class="small text-muted">Record your health daily by typing or using voice mode — fever, pain, sleep, or how you felt after medicine.</p>
+                    <form method="post" action="{% url 'health_journal_entry_add' %}">
+                        {% csrf_token %}
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold" for="{{ health_entry_form.entry_date.id_for_label }}">Date</label>
+                            {{ health_entry_form.entry_date }}
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold" for="{{ health_entry_form.entry_text.id_for_label }}">Today's Health Entry</label>
+                            {{ health_entry_form.entry_text }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold" for="{{ health_entry_form.entry_mode.id_for_label }}">Entry type</label>
+                            {{ health_entry_form.entry_mode }}
+                        </div>
+                        <button type="submit" class="btn btn-hms btn-sm w-100">Save Journal Entry</button>
+                    </form>
+                    <form method="post" action="{% url 'health_journal_generate_weekly' %}" class="mt-2">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-hms btn-sm w-100">Generate Weekly Summary</button>
+                    </form>
+                    {% with latest_summary=weekly_summaries.first %}
+                    {% if latest_summary %}
+                    <div class="border rounded-3 bg-light p-3 mt-3 small">
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <strong>Latest Weekly Summary</strong>
+                            <span class="badge bg-primary-subtle text-primary">{{ latest_summary.summary_method }}</span>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-outline-primary"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#weekly-summary-details-{{ latest_summary.pk }}"
+                                aria-expanded="true"
+                                aria-controls="weekly-summary-details-{{ latest_summary.pk }}"
+                                data-journal-summary-toggle
+                                data-hide-text="Hide Summary"
+                                data-show-text="Show Summary"
+                            >
+                                Hide Summary
+                            </button>
+                            <form method="post" action="{% url 'health_journal_summary_delete' latest_summary.pk %}" onsubmit="return confirm('Remove this weekly health summary?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="bi bi-trash3 me-1"></i>Remove Summary
+                                </button>
+                            </form>
+                        </div>
+                        <div id="weekly-summary-details-{{ latest_summary.pk }}" class="collapse show mt-2">
+                            <div class="text-muted">{{ latest_summary.summary|linebreaksbr }}</div>
+                            {% if latest_summary.warning %}<div class="text-warning-emphasis mt-2">{{ latest_summary.warning }}</div>{% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endwith %}
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="hms-card p-4 h-100">
+                    <h5 class="fw-bold mb-2"><i class="bi bi-file-earmark-medical text-success me-2"></i>AI Medical Report Analyzer</h5>
+                    <p class="small text-muted">Upload a PDF report to understand medical terms, values, and receive a simple English summary.</p>
+                    <form method="post" action="{% url 'medical_report_upload' %}" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold" for="{{ report_upload_form.title.id_for_label }}">Report name</label>
+                            {{ report_upload_form.title }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold" for="{{ report_upload_form.report_file.id_for_label }}">PDF report (max 10 MB)</label>
+                            {{ report_upload_form.report_file }}
+                        </div>
+                        <button type="submit" class="btn btn-success btn-sm w-100">Analyze PDF Report</button>
+                    </form>
+                    {% for report in medical_reports|slice:":3" %}
+                    <div class="border rounded-3 p-3 mt-3 small">
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <strong>{{ report.title }}</strong>
+                            <span class="badge bg-success-subtle text-success">{{ report.analysis_method }}</span>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-outline-success"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#medical-report-details-{{ report.pk }}"
+                                aria-expanded="true"
+                                aria-controls="medical-report-details-{{ report.pk }}"
+                                data-report-toggle
+                                data-hide-text="Hide Report"
+                                data-show-text="Show Report"
+                            >
+                                Hide Report
+                            </button>
+                            <form method="post" action="{% url 'medical_report_delete' report.pk %}" onsubmit="return confirm('Remove this medical report?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="bi bi-trash3 me-1"></i>Remove Report
+                                </button>
+                            </form>
+                        </div>
+                        <div id="medical-report-details-{{ report.pk }}" class="collapse show mt-2">
+                            <div>{{ report.ai_summary|linebreaksbr }}</div>
+                            {% if report.analysis_warning %}<div class="text-warning-emphasis mt-2">{{ report.analysis_warning }}</div>{% endif %}
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="small text-muted mt-3 mb-0">No reports analyzed yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="hms-card p-4 h-100">
+                    <h5 class="fw-bold mb-2"><i class="bi bi-chat-heart text-warning me-2"></i>AI Follow-up Agent</h5>
+                    <p class="small text-muted">After your appointment, answer these three follow-up questions.</p>
+                    <form method="post" action="{% url 'follow_up_submit' %}">
+                        {% csrf_token %}
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold" for="{{ follow_up_form.doctor.id_for_label }}">Doctor</label>
+                            {{ follow_up_form.doctor }}
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold" for="{{ follow_up_form.health_status.id_for_label }}">How are you feeling now?</label>
+                            {{ follow_up_form.health_status }}
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold" for="{{ follow_up_form.medicine_issue.id_for_label }}">Are you having any problems with your medicine?</label>
+                            {{ follow_up_form.medicine_issue }}
+                        </div>
+                        <div class="form-check mb-2">
+                            {{ follow_up_form.wants_appointment }}
+                            <label class="form-check-label" for="{{ follow_up_form.wants_appointment.id_for_label }}">Do you want to book another appointment?</label>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold" for="{{ follow_up_form.notes.id_for_label }}">Additional notes</label>
+                            {{ follow_up_form.notes }}
+                        </div>
+                        <button type="submit" class="btn btn-warning btn-sm w-100">Send Follow-up</button>
+                    </form>
+                    {% for follow_up in follow_up_responses|slice:":2" %}
+                    <div class="border rounded-3 p-3 mt-3 small">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <strong>Dr. {{ follow_up.doctor.user.get_display_name }}</strong>
+                            <form method="post" action="{% url 'follow_up_delete' follow_up.pk %}" onsubmit="return confirm('Remove this follow-up response?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove follow-up response">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            </form>
+                        </div>
+                        <div class="mt-1">{{ follow_up.ai_response|linebreaksbr }}</div>
+                        {% if follow_up.requires_doctor_review %}
+                        <span class="badge bg-danger-subtle text-danger mt-2">Doctor review requested</span>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Profile Info -->
+            <div class="col-lg-4">
+                <div class="hms-card p-4 h-100">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-person-vcard text-primary me-2"></i>Patient Profile</h5>
+                    <ul class="list-unstyled small d-grid gap-2 mb-0">
+                        <li><strong>Patient ID:</strong> {{ patient.patient_code }}</li>
+                        <li><strong>Email:</strong> {{ user.email }}</li>
+                        <li><strong>Phone:</strong> {{ user.phone|default:"Not provided" }}</li>
+                        <li><strong>Gender / Age:</strong> {{ patient.gender }}{% if patient.age %} ({{ patient.age }} yrs){% endif %}</li>
+                        <li><strong>Blood Group:</strong> <span class="badge bg-danger-subtle text-danger">{{ patient.blood_group }}</span></li>
+                        <li><strong>Emergency Contact:</strong> {{ patient.emergency_contact|default:"Not provided" }}</li>
+                        <li><strong>Address:</strong> {{ user.address|default:"Not provided" }}</li>
+                        <li><strong>Medical History:</strong> {{ patient.medical_history|default:"None recorded" }}</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Appointments Table -->
+            <div class="col-lg-8">
+                <div class="hms-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0"><i class="bi bi-calendar2-week text-primary me-2"></i>My Appointments</h5>
+                        <a href="{% url 'book_appointment' %}" class="btn btn-sm btn-outline-hms">+ New</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle small mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Doctor &amp; Dept</th>
+                                    <th>Date &amp; Time</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for apt in appointments %}
+                                <tr>
+                                    <td class="fw-semibold">{{ apt.appointment_number }}</td>
+                                    <td>
+                                        <div class="fw-semibold">Dr. {{ apt.doctor.user.get_display_name }}</div>
+                                        <div class="text-muted">{{ apt.department.name }}</div>
+                                    </td>
+                                    <td>{{ apt.appointment_date }}<br><span class="text-muted">{{ apt.appointment_time }}</span></td>
+                                    <td><span class="badge badge-status-{{ apt.status }}">{{ apt.status }}</span></td>
+                                    <td>
+                                        <div class="d-flex flex-wrap gap-1">
+                                            <a href="{% url 'patient_doctor_chat' apt.doctor.pk %}" class="btn btn-sm btn-outline-primary">
+                                                <i class="bi bi-chat-dots me-1"></i>Chat Doctor
+                                            </a>
+                                            {% if apt.prescription %}
+                                                <a href="{% url 'prescription_detail' apt.prescription.pk %}" class="btn btn-sm btn-outline-success">
+                                                    <i class="bi bi-file-medical"></i> Rx
+                                                </a>
+                                            {% endif %}
+                                            {% if apt.bill %}
+                                                <a href="{% url 'bill_detail' apt.bill.pk %}" class="btn btn-sm btn-outline-primary">
+                                                    <i class="bi bi-receipt"></i> Bill
+                                                </a>
+                                            {% endif %}
+                                            {% if apt.status == 'Pending' or apt.status == 'Confirmed' %}
+                                                <form method="post" action="{% url 'patient_cancel_appointment' apt.pk %}" onsubmit="return confirm('Cancel this appointment?');">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                                                </form>
+                                            {% endif %}
+                                            {% if apt.status == 'Completed' and not apt.review %}
+                                                <form method="post" action="{% url 'doctor_review_add' apt.pk %}" class="d-flex gap-1 align-items-center mt-1">
+                                                    {% csrf_token %}
+                                                    <select name="rating" class="form-select form-select-sm" aria-label="Doctor rating" required>
+                                                        <option value="">Rate</option>
+                                                        <option value="5">5 stars</option>
+                                                        <option value="4">4 stars</option>
+                                                        <option value="3">3 stars</option>
+                                                        <option value="2">2 stars</option>
+                                                        <option value="1">1 star</option>
+                                                    </select>
+                                                    <input name="comment" class="form-control form-control-sm" maxlength="1000" placeholder="Optional feedback" aria-label="Optional doctor feedback">
+                                                    <button type="submit" class="btn btn-sm btn-outline-warning">Review</button>
+                                                </form>
+                                            {% elif apt.review %}
+                                                <span class="badge bg-warning-subtle text-warning-emphasis">Rated {{ apt.review.rating }}/5</span>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">No appointments booked yet.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Prescriptions & Medicine Details -->
+        <div class="row g-4 mt-1">
+            <div class="col-lg-6">
+                <div class="hms-card p-4 h-100">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-capsule text-success me-2"></i>Prescriptions &amp; Medicine Details</h5>
+                    {% for rx in prescriptions %}
+                    <div class="border rounded-3 p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <h6 class="fw-bold mb-0">{{ rx.diagnosis }}</h6>
+                                <small class="text-muted">Dr. {{ rx.doctor.user.get_display_name }} &bull; {{ rx.created_at|date:"d M Y" }}</small>
+                            </div>
+                            <a href="{% url 'prescription_detail' rx.pk %}" class="btn btn-sm btn-outline-success">View / Print</a>
+                        </div>
+                        <ul class="list-unstyled small mb-0">
+                            {% for item in rx.items.all %}
+                            <li class="py-1 border-top">
+                                <strong>{{ item.medicine_name }}</strong> ({{ item.dosage }}) &mdash; {{ item.frequency }} for {{ item.duration }}
+                                {% if item.instructions %}<span class="text-muted">({{ item.instructions }})</span>{% endif %}
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted small mb-0">No prescriptions issued yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Billing & Invoices -->
+            <div class="col-lg-6">
+                <div class="hms-card p-4 h-100">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-receipt-cutoff text-primary me-2"></i>Bills &amp; Payments</h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle small mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Bill #</th>
+                                    <th>Date</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for bill in bills %}
+                                <tr>
+                                    <td class="fw-semibold">{{ bill.bill_number }}</td>
+                                    <td>{{ bill.created_at|date:"d M Y" }}</td>
+                                    <td class="fw-bold">₹{{ bill.total_amount }}</td>
+                                    <td><span class="badge badge-status-{{ bill.status }}">{{ bill.status }}</span></td>
+                                    <td>
+                                        <a href="{% url 'bill_detail' bill.pk %}" class="btn btn-sm {% if bill.status == 'Unpaid' %}btn-hms{% else %}btn-outline-secondary{% endif %}">
+                                            {% if bill.status == 'Unpaid' %}Pay / View{% else %}Receipt{% endif %}
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">No bills generated yet.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            {% if bills %}
+                            <tfoot class="table-light">
+                                <tr class="fw-bold">
+                                    <td colspan="2">Total Bill ({{ bills.count }})</td>
+                                    <td>₹{{ total_billed }}</td>
+                                    <td colspan="2" class="text-end small">
+                                        <span class="{% if total_due > 0 %}text-danger{% else %}text-success{% endif %}">
+                                            Pending: ₹{{ total_due }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            </tfoot>
+                            {% endif %}
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mt-1">
+            <div class="col-lg-6">
+                <div class="hms-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0"><i class="bi bi-alarm text-primary me-2"></i>Medicine Reminders</h5>
+                        <a href="{% url 'medicine_reminder_add' %}" class="btn btn-sm btn-outline-hms">Add Reminder</a>
+                    </div>
+                    <p class="small text-muted">Browser alerts work while this dashboard stays open. Allow notifications in your browser for alerts.</p>
+                    <button type="button" class="btn btn-sm btn-outline-secondary mb-3" id="enable-medicine-notifications">Enable browser alerts</button>
+                    <div class="d-grid gap-2">
+                        {% for reminder in reminders %}
+                        <div class="border rounded-3 p-3 d-flex justify-content-between align-items-center"
+                             data-medicine-reminder data-reminder-time="{{ reminder.reminder_time|time:'H:i' }}"
+                             data-reminder-name="{{ reminder.medicine_name|escape }}"
+                             data-reminder-end="{{ reminder.end_date|date:'Y-m-d' }}">
+                            <div>
+                                <strong>{{ reminder.medicine_name }}</strong>
+                                {% if reminder.dosage %}<span class="text-muted">({{ reminder.dosage }})</span>{% endif %}
+                                <div class="small text-muted">Daily at {{ reminder.reminder_time|time:'g:i A' }}{% if reminder.end_date %} &bull; Until {{ reminder.end_date }}{% endif %}</div>
+                            </div>
+                            <form method="post" action="{% url 'medicine_reminder_toggle' reminder.pk %}">
+                                {% csrf_token %}
+                                <button class="btn btn-sm btn-outline-secondary" type="submit">Pause</button>
+                            </form>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted small mb-0">No medicine reminders set.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="hms-card p-4 h-100">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-droplet-half text-danger me-2"></i>Lab Tests</h5>
+                    {% for test in lab_orders %}
+                    <div class="border rounded-3 p-3 mb-2">
+                        <div class="d-flex justify-content-between gap-2">
+                            <strong>{{ test.test_name }}</strong>
+                            <span class="badge bg-info-subtle text-info-emphasis">{{ test.status }}</span>
+                        </div>
+                        <div class="small text-muted">{{ test.ordered_at|date:"d M Y, h:i A" }}{% if test.ordered_by %} &bull; Dr. {{ test.ordered_by.user.get_display_name }}{% endif %}</div>
+                        {% if test.result %}<div class="small mt-2"><strong>Result:</strong> {{ test.result|linebreaksbr }}</div>{% endif %}
+                        {% if test.notes %}<div class="small text-muted mt-1">{{ test.notes|linebreaksbr }}</div>{% endif %}
+                    </div>
+                    {% empty %}
+                    <p class="text-muted small mb-0">No lab tests have been ordered for you.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mt-1">
+            <div class="col-12">
+                <div class="hms-card p-4">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-bell text-warning me-2"></i>Notifications</h5>
+                    {% for notification in notifications %}
+                    <div class="d-flex justify-content-between align-items-center gap-3 border-bottom py-2">
+                        <div class="{% if not notification.is_read %}fw-semibold{% endif %}">
+                            {{ notification.message }}
+                            <div class="small text-muted">{{ notification.created_at|date:"d M Y, h:i A" }}</div>
+                        </div>
+                        {% if not notification.is_read %}
+                        <form method="post" action="{% url 'notification_mark_read' notification.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">Mark read</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <p class="text-muted small mb-0">No notifications yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+<script>
+(() => {
+    const reminders = [...document.querySelectorAll('[data-medicine-reminder]')];
+    const enableButton = document.getElementById('enable-medicine-notifications');
+    const requestPermission = async () => {
+        if ('Notification' in window && Notification.permission === 'default') {
+            await Notification.requestPermission();
+        }
+    };
+    if (enableButton) {
+        enableButton.addEventListener('click', requestPermission);
+    }
+    const checkReminders = () => {
+        const now = new Date();
+        const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        reminders.forEach((element) => {
+            const endDate = element.dataset.reminderEnd;
+            if (endDate && endDate < today) return;
+            const [hour, minute] = element.dataset.reminderTime.split(':').map(Number);
+            if (now.getHours() !== hour || now.getMinutes() !== minute) return;
+            const key = `hms-reminder-${element.dataset.reminderName}-${today}`;
+            if (localStorage.getItem(key)) return;
+            localStorage.setItem(key, 'shown');
+            const title = `Medicine reminder: ${element.dataset.reminderName}`;
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification(title, { body: 'It is time for your scheduled medicine reminder.' });
+            } else {
+                window.alert(title);
+            }
+        });
+    };
+    checkReminders();
+    window.setInterval(checkReminders, 15000);
+})();
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.querySelectorAll('[data-report-toggle]').forEach(function (button) {
+        var target = document.querySelector(button.dataset.bsTarget);
+        if (!target) {
+            return;
+        }
+        target.addEventListener('shown.bs.collapse', function () {
+            button.textContent = button.dataset.hideText;
+            button.setAttribute('aria-expanded', 'true');
+        });
+        target.addEventListener('hidden.bs.collapse', function () {
+            button.textContent = button.dataset.showText;
+            button.setAttribute('aria-expanded', 'false');
+        });
+    });
+
+    document.querySelectorAll('[data-journal-summary-toggle]').forEach(function (button) {
+        var target = document.querySelector(button.dataset.bsTarget);
+        if (!target) {
+            return;
+        }
+        target.addEventListener('shown.bs.collapse', function () {
+            button.textContent = button.dataset.hideText;
+            button.setAttribute('aria-expanded', 'true');
+        });
+        target.addEventListener('hidden.bs.collapse', function () {
+            button.textContent = button.dataset.showText;
+            button.setAttribute('aria-expanded', 'false');
+        });
+    });
+</script>
+{% endblock %}

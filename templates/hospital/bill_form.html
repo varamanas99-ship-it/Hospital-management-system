@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} | CarePlus Multi-Specialty Hospital{% endblock %}
+
+{% block content %}
+<section class="hms-page-header py-4">
+    <div class="container">
+        <a href="/dashboard/admin/?tab=bills" class="text-white-50 text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Back to Billing</a>
+        <h2 class="fw-bold mt-1 mb-0">{{ title }}</h2>
+    </div>
+</section>
+
+<section class="py-4">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="hms-card p-4 p-md-5">
+                    <form method="post">
+                        {% csrf_token %}
+                        {% if form.errors %}
+                        <div class="alert alert-danger small">
+                            <strong>Please check the fields below and try again.</strong>
+                            {% for field in form %}
+                                {% for error in field.errors %}
+                                    <div>{{ field.label }}: {{ error }}</div>
+                                {% endfor %}
+                            {% endfor %}
+                            {% for error in form.non_field_errors %}
+                                <div>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small">Patient *</label>
+                                {{ form.patient }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small">Linked Appointment (Optional)</label>
+                                {{ form.appointment }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small">Consultation Fee (₹)</label>
+                                {{ form.consultation_fee }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small">Medicine / Pharmacy Charges (₹)</label>
+                                {{ form.medicine_charges }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small">Lab &amp; Diagnostic Charges (₹)</label>
+                                {{ form.lab_charges }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small">Room / Other Charges (₹)</label>
+                                {{ form.other_charges }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small">Discount (₹)</label>
+                                {{ form.discount }}
+                            </div>
+
+                            <div class="col-12">
+                                <div class="p-3 rounded-3 bg-primary bg-opacity-10 d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold text-primary">Calculated Net Payable Amount</span>
+                                    <span class="fs-4 fw-bold text-primary" id="bill-total-preview">₹0.00</span>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-semibold small">Billing Notes</label>
+                                {{ form.notes }}
+                            </div>
+                            <div class="col-12">
+                                <div class="alert alert-info small mb-0">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Generated bills are created with <strong>Unpaid</strong> status and will appear in the Patient Dashboard for payment by the patient.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2 mt-4">
+                            <button type="submit" class="btn btn-hms px-4">
+                                <i class="bi bi-receipt me-2"></i>Generate Bill
+                            </button>
+                            <a href="/dashboard/admin/?tab=bills" class="btn btn-outline-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

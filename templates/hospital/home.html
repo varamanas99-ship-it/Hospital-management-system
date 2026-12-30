@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+
+{% block title %}Home | CarePlus Multi-Specialty Hospital{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hms-hero py-5">
+    <div class="container py-lg-4 position-relative">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <span class="badge bg-light text-primary fw-semibold px-3 py-2 rounded-pill mb-3">
+                    <i class="bi bi-heart-pulse-fill me-1"></i> NABH Accredited Multi-Specialty Healthcare
+                </span>
+                <h1 class="display-5 fw-bold mb-3">Trusted Healthcare, Digital Appointments &amp; Compassionate Care</h1>
+                <p class="lead opacity-90 mb-4">
+                    Book specialist consultations online, access digital medicine prescriptions, and manage your medical bills seamlessly from one unified Hospital Management System.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="{% url 'book_appointment' %}" class="btn btn-light btn-lg fw-semibold text-primary px-4">
+                        <i class="bi bi-calendar-check me-2"></i>Book Appointment
+                    </a>
+                    <a href="{% url 'register' %}" class="btn btn-outline-light btn-lg px-4">
+                        <i class="bi bi-person-plus me-2"></i>Register as Patient
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="hms-hero-card p-4">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-hospital me-2"></i>Hospital Quick Overview</h5>
+                    <div class="row g-3 text-center">
+                        <div class="col-6">
+                            <div class="p-3 rounded-3 bg-white bg-opacity-10">
+                                <div class="fs-3 fw-bold">{{ stats.departments_count }}</div>
+                                <div class="small">Departments</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 rounded-3 bg-white bg-opacity-10">
+                                <div class="fs-3 fw-bold">{{ stats.doctors_count }}</div>
+                                <div class="small">Specialist Doctors</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 rounded-3 bg-white bg-opacity-10">
+                                <div class="fs-3 fw-bold">{{ stats.patients_count }}</div>
+                                <div class="small">Registered Patients</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 rounded-3 bg-white bg-opacity-10">
+                                <div class="fs-3 fw-bold">24/7</div>
+                                <div class="small">Emergency Care</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 rounded-3 bg-white bg-opacity-10">
+                                <div class="fs-3 fw-bold">{{ stats.available_beds }}</div>
+                                <div class="small">Available Beds</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Why Choose Us / Hospital Services -->
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="hms-card h-100 p-4">
+                    <div class="hms-icon-box mb-3"><i class="bi bi-calendar2-check"></i></div>
+                    <h5 class="fw-bold">Instant Online Booking</h5>
+                    <p class="text-muted mb-0">Choose your department, compare doctor availability, and reserve your OPD slot in seconds.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="hms-card h-100 p-4">
+                    <div class="hms-icon-box mb-3"><i class="bi bi-file-medical"></i></div>
+                    <h5 class="fw-bold">Digital Prescriptions</h5>
+                    <p class="text-muted mb-0">View detailed medicine dosages, timings, and doctor instructions anytime in your Patient Dashboard.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="hms-card h-100 p-4">
+                    <div class="hms-icon-box mb-3"><i class="bi bi-receipt-cutoff"></i></div>
+                    <h5 class="fw-bold">Transparent Billing</h5>
+                    <p class="text-muted mb-0">Itemized invoices covering consultation, lab tests, and pharmacy with instant receipt download.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Departments -->
+<section class="py-5 bg-white border-top border-bottom">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-4">
+            <div>
+                <span class="text-primary fw-semibold small text-uppercase">Medical Specialties</span>
+                <h2 class="fw-bold mb-0">Our Hospital Departments</h2>
+            </div>
+            <a href="{% url 'departments' %}" class="btn btn-outline-hms btn-sm">View All Departments <i class="bi bi-arrow-right ms-1"></i></a>
+        </div>
+        <div class="row g-4">
+            {% for dept in departments %}
+            <div class="col-md-6 col-lg-4">
+                <div class="hms-card hms-card-hover h-100 p-4">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="hms-icon-box"><i class="bi {{ dept.icon }}"></i></div>
+                        <div>
+                            <h5 class="fw-bold mb-0">{{ dept.name }}</h5>
+                            <small class="text-muted">{{ dept.floor }} &bull; {{ dept.doctor_count }} Doctor{{ dept.doctor_count|pluralize }}</small>
+                        </div>
+                    </div>
+                    <p class="text-muted small mb-3">{{ dept.description|truncatewords:20 }}</p>
+                    <a href="{% url 'doctors' %}?department={{ dept.id }}" class="text-primary fw-semibold small text-decoration-none">
+                        Explore Specialists <i class="bi bi-chevron-right"></i>
+                    </a>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12"><p class="text-muted">No departments configured yet.</p></div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Featured Doctors -->
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-4">
+            <div>
+                <span class="text-primary fw-semibold small text-uppercase">Experienced Team</span>
+                <h2 class="fw-bold mb-0">Meet Our Specialist Doctors</h2>
+            </div>
+            <a href="{% url 'doctors' %}" class="btn btn-outline-hms btn-sm">View All Doctors <i class="bi bi-arrow-right ms-1"></i></a>
+        </div>
+        <div class="row g-4">
+            {% for doc in doctors %}
+            <div class="col-md-6 col-lg-3">
+                <div class="hms-card hms-card-hover h-100 p-4 text-center">
+                    <div class="hms-avatar mx-auto mb-3">
+                        {{ doc.user.first_name|slice:":1" }}{{ doc.user.last_name|slice:":1" }}
+                    </div>
+                    <h5 class="fw-bold mb-1">Dr. {{ doc.user.get_display_name }}</h5>
+                    <div class="text-primary small fw-semibold mb-1">{{ doc.specialization }}</div>
+                    <div class="text-muted small mb-2">{{ doc.qualification }}</div>
+                    <span class="badge bg-light text-dark border mb-3">{{ doc.department.name }}</span>
+                    <div class="small text-muted mb-3">
+                        <div><i class="bi bi-award me-1"></i>{{ doc.experience_years }} yrs experience</div>
+                        <div class="fw-semibold text-success mt-1">Fee: ₹{{ doc.consultation_fee }}</div>
+                    </div>
+                    <a href="{% url 'book_appointment' %}?doctor={{ doc.id }}" class="btn btn-hms btn-sm w-100">
+                        Book Appointment
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Portal CTA Banner -->
+<section class="py-5 bg-white border-top">
+    <div class="container">
+        <div class="hms-card p-4 p-lg-5 bg-primary bg-opacity-10 border-primary-subtle">
+            <div class="row align-items-center g-3">
+                <div class="col-lg-8">
+                    <h3 class="fw-bold mb-2">Role-Based Portals for Patients, Doctors &amp; Administrators</h3>
+                    <p class="text-muted mb-0">
+                        Sign in to access your dedicated dashboard — manage OPD appointments, issue digital prescriptions, or oversee hospital billing and staff.
+                    </p>
+                </div>
+                <div class="col-lg-4 text-lg-end">
+                    <a href="{% url 'login' %}" class="btn btn-hms btn-lg px-4">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Go to Login Portal
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

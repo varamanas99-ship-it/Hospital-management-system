@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Chat with {{ other_person }} | CarePlus Hospital{% endblock %}
+
+{% block content %}
+<section class="hms-page-header py-4">
+    <div class="container d-flex justify-content-between align-items-center gap-3">
+        <div>
+            <span class="badge bg-light text-primary mb-1">{{ chat_label|default:"Patient ↔ Doctor" }}</span>
+            <h1 class="h3 fw-bold mb-0">{{ other_person }}</h1>
+        </div>
+    </div>
+</section>
+
+<section class="py-4">
+    <div class="container">
+        <div class="hms-card mx-auto p-3 p-md-4" style="max-width: 860px;">
+            <p class="small text-muted mb-3">Messages are visible only to this patient and their assigned doctor.</p>
+            <div id="chat-status" class="small text-muted mb-2" role="status">Connecting to live chat…</div>
+            <div id="chat-messages"
+                 class="chat-messages border rounded-3 p-3 mb-3"
+                 role="log"
+                 aria-live="polite"
+                 data-socket-path="{{ socket_path }}"
+                 data-current-user-id="{{ request.user.pk }}">
+                {% for chat_message in chat_messages %}
+                <div class="chat-message-row {% if chat_message.sender_id == request.user.pk %}chat-message-own{% endif %}"
+                     data-sender-id="{{ chat_message.sender_id }}">
+                    <div class="chat-message-bubble">
+                        <div class="small fw-semibold">{{ chat_message.sender.get_display_name }}</div>
+                        <div class="chat-message-content">{{ chat_message.content }}</div>
+                        <time class="chat-message-time">{{ chat_message.created_at|date:"d M Y, h:i A" }}</time>
+                    </div>
+                </div>
+                {% empty %}
+                <div id="chat-empty-state" class="text-center text-muted py-5">
+                    <i class="bi bi-chat-dots fs-2"></i>
+                    <p class="mb-0 mt-2">Start the conversation with {{ other_person }}.</p>
+                </div>
+                {% endfor %}
+            </div>
+            <form id="chat-form" class="d-flex gap-2">
+                <textarea id="chat-input" class="form-control" rows="2" maxlength="2000"
+                          placeholder="Write a message…" aria-label="Message" required></textarea>
+                <button id="chat-send" type="submit" class="btn btn-hms align-self-end" disabled>
+                    <i class="bi bi-send me-1"></i>Send
+                </button>
+            </form>
+        </div>
+    </div>
+</section>
+<script src="{% static 'js/chat.js' %}?v=patient-doctor-chat-1"></script>
+{% endblock %}

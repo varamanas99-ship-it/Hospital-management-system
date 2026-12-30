@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% load socialaccount %}
+
+{% block title %}Login Portal | CarePlus Multi-Specialty Hospital{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                <div class="hms-card p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <div class="hms-icon-box mx-auto mb-3"><i class="bi bi-shield-lock"></i></div>
+                        <h3 class="fw-bold mb-1">Hospital Portal Login</h3>
+                        <p class="text-muted small mb-0">Select your role to access your personalized dashboard</p>
+                    </div>
+
+                    <!-- Role Selector Tabs -->
+                    <div class="row g-2 mb-4 text-center" id="role-tabs">
+                        <div class="col-6">
+                            <div class="role-tab-btn {% if selected_role == 'patient' %}active{% endif %}" data-role="patient">
+                                <i class="bi bi-person-heart d-block fs-4 mb-1"></i>
+                                <span class="small">Patient</span>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="role-tab-btn {% if selected_role == 'doctor' %}active{% endif %}" data-role="doctor">
+                                <i class="bi bi-heart-pulse d-block fs-4 mb-1"></i>
+                                <span class="small">Doctor</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+                        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+                        {{ form.role }}
+
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger small">{{ form.non_field_errors.0 }}</div>
+                        {% endif %}
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Username or Email</label>
+                            {{ form.username }}
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold small">Password</label>
+                            {{ form.password }}
+                        </div>
+                        <div class="text-end mb-4">
+                            <a href="{% url 'password_reset' %}" class="small fw-semibold">Forgot password?</a>
+                        </div>
+
+                        <button type="submit" class="btn btn-hms w-100 py-2 fw-semibold">
+                            <i class="bi bi-box-arrow-in-right me-2"></i>Sign In to Portal
+                        </button>
+                    </form>
+
+                    <div class="d-flex align-items-center my-3">
+                        <hr class="flex-grow-1">
+                        <span class="small text-muted px-2">or</span>
+                        <hr class="flex-grow-1">
+                    </div>
+                    <a href="{% provider_login_url 'google' process='login' %}"
+                       class="btn btn-outline-dark w-100 py-2 fw-semibold">
+                        <i class="bi bi-google me-2"></i>Continue with Google
+                    </a>
+
+                    <div class="text-center mt-3 small">
+                        New patient? <a href="{% url 'register' %}" class="fw-semibold">Create Patient Account</a>
+                    </div>
+
+                    <!-- Quick Demo Credentials Helper -->
+                    <div class="mt-4 pt-3 border-top">
+                        <div class="small fw-semibold text-muted mb-2">
+                            <i class="bi bi-key me-1"></i>Demo Accounts (Click to Autofill):
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-outline-primary btn-sm demo-fill-btn"
+                                data-role="patient" data-user="patient_raj" data-pass="patient123">
+                                Patient (Raj)
+                            </button>
+                            <button type="button" class="btn btn-outline-success btn-sm demo-fill-btn"
+                                data-role="doctor" data-user="dr_mehta" data-pass="doctor123">
+                                Doctor (Dr. Mehta)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const roleInput = document.getElementById('id_role');
+    const tabs = document.querySelectorAll('.role-tab-btn');
+    const userInput = document.getElementById('id_username');
+    const passInput = document.getElementById('id_password');
+
+    const activateRole = (role) => {
+        if (roleInput) roleInput.value = role;
+        tabs.forEach(t => t.classList.toggle('active', t.dataset.role === role));
+    };
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => activateRole(tab.dataset.role));
+    });
+
+    document.querySelectorAll('.demo-fill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            activateRole(btn.dataset.role);
+            if (userInput) userInput.value = btn.dataset.user;
+            if (passInput) passInput.value = btn.dataset.pass;
+        });
+    });
+});
+</script>
+{% endblock %}

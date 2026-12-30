@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+
+{% block title %}Write Prescription | CarePlus Multi-Specialty Hospital{% endblock %}
+
+{% block content %}
+<section class="hms-page-header py-4">
+    <div class="container">
+        <a href="{% url 'doctor_dashboard' %}" class="text-white-50 text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Back to Doctor Dashboard</a>
+        <h2 class="fw-bold mt-1 mb-0">Write Digital Prescription</h2>
+    </div>
+</section>
+
+<section class="py-4">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="hms-card p-4 p-md-5">
+                    <!-- Appointment & Patient Summary -->
+                    <div class="p-3 rounded-3 bg-light border mb-4">
+                        <div class="row g-2 small">
+                            <div class="col-md-4"><strong>Patient:</strong> {{ appointment.patient.user.get_display_name }} ({{ appointment.patient.patient_code }})</div>
+                            <div class="col-md-4"><strong>Appointment:</strong> {{ appointment.appointment_number }} &bull; {{ appointment.appointment_date }}</div>
+                            <div class="col-md-4"><strong>Gender / Blood:</strong> {{ appointment.patient.gender }} / {{ appointment.patient.blood_group }}</div>
+                            <div class="col-12 mt-1"><strong>Reported Symptoms:</strong> {{ appointment.symptoms }}</div>
+                        </div>
+                    </div>
+
+                    <form method="post" id="prescription-form">
+                        {% csrf_token %}
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-8">
+                                <label class="form-label fw-semibold small">Diagnosis *</label>
+                                {{ form.diagnosis }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small">Follow-up Date</label>
+                                {{ form.follow_up_date }}
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold small">Clinical Notes &amp; Advice</label>
+                                {{ form.notes }}
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Medicine Details Table -->
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="fw-bold mb-0"><i class="bi bi-capsule text-success me-2"></i>Medicine Details</h5>
+                            <button type="button" class="btn btn-outline-hms btn-sm" id="add-medicine-row">
+                                <i class="bi bi-plus-circle me-1"></i>Add Medicine
+                            </button>
+                        </div>
+
+                        <div class="table-responsive mb-4">
+                            <table class="table table-bordered align-middle small" id="medicines-table">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Medicine Name *</th>
+                                        <th>Dosage</th>
+                                        <th>Frequency</th>
+                                        <th>Duration</th>
+                                        <th>Instructions</th>
+                                        <th style="width: 50px;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="medicine-rows">
+                                    {% for item in existing_items %}
+                                    <tr class="medicine-row">
+                                        <td><input type="text" name="medicine_name" value="{{ item.medicine_name }}" class="form-control form-control-sm" placeholder="e.g. Paracetamol 500mg" required></td>
+                                        <td><input type="text" name="dosage" value="{{ item.dosage }}" class="form-control form-control-sm" placeholder="e.g. 500mg"></td>
+                                        <td><input type="text" name="frequency" value="{{ item.frequency }}" class="form-control form-control-sm" placeholder="e.g. 1-0-1"></td>
+                                        <td><input type="text" name="duration" value="{{ item.duration }}" class="form-control form-control-sm" placeholder="e.g. 5 Days"></td>
+                                        <td><input type="text" name="instructions" value="{{ item.instructions }}" class="form-control form-control-sm" placeholder="After meals"></td>
+                                        <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="bi bi-trash"></i></button></td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr class="medicine-row">
+                                        <td><input type="text" name="medicine_name" class="form-control form-control-sm" placeholder="e.g. Paracetamol 500mg" required></td>
+                                        <td><input type="text" name="dosage" class="form-control form-control-sm" placeholder="e.g. 500mg"></td>
+                                        <td><input type="text" name="frequency" class="form-control form-control-sm" placeholder="e.g. 1-0-1"></td>
+                                        <td><input type="text" name="duration" class="form-control form-control-sm" placeholder="e.g. 5 Days"></td>
+                                        <td><input type="text" name="instructions" class="form-control form-control-sm" placeholder="After meals"></td>
+                                        <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="bi bi-trash"></i></button></td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-hms px-4">
+                                <i class="bi bi-check2-circle me-2"></i>Save Prescription &amp; Complete Visit
+                            </button>
+                            <a href="{% url 'doctor_dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const tbody = document.getElementById('medicine-rows');
+    const addBtn = document.getElementById('add-medicine-row');
+
+    const createRow = () => {
+        const tr = document.createElement('tr');
+        tr.className = 'medicine-row';
+        tr.innerHTML = `
+            <td><input type="text" name="medicine_name" class="form-control form-control-sm" placeholder="e.g. Amoxicillin 250mg" required></td>
+            <td><input type="text" name="dosage" class="form-control form-control-sm" placeholder="e.g. 250mg"></td>
+            <td><input type="text" name="frequency" class="form-control form-control-sm" placeholder="e.g. 1-1-1"></td>
+            <td><input type="text" name="duration" class="form-control form-control-sm" placeholder="e.g. 5 Days"></td>
+            <td><input type="text" name="instructions" class="form-control form-control-sm" placeholder="After meals"></td>
+            <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="bi bi-trash"></i></button></td>
+        `;
+        return tr;
+    };
+
+    addBtn.addEventListener('click', () => {
+        tbody.appendChild(createRow());
+    });
+
+    tbody.addEventListener('click', (e) => {
+        const btn = e.target.closest('.remove-row');
+        if (!btn) return;
+        const rows = tbody.querySelectorAll('.medicine-row');
+        if (rows.length > 1) {
+            btn.closest('tr').remove();
+        }
+    });
+});
+</script>
+{% endblock %}

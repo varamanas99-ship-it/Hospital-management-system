@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}Departments | CarePlus Multi-Specialty Hospital{% endblock %}
+
+{% block content %}
+<section class="hms-page-header">
+    <div class="container">
+        <h1 class="fw-bold mb-2">Hospital Departments</h1>
+        <p class="mb-0 opacity-75">Explore our specialized clinical departments, floor locations, and medical teams.</p>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4">
+            {% for dept in departments %}
+            <div class="col-md-6 col-lg-4">
+                <div class="hms-card hms-card-hover h-100 p-4 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div class="hms-icon-box"><i class="bi {{ dept.icon }}"></i></div>
+                        <span class="badge bg-primary-subtle text-primary">{{ dept.doctor_count }} Specialist{{ dept.doctor_count|pluralize }}</span>
+                    </div>
+                    <h4 class="fw-bold mb-2">{{ dept.name }}</h4>
+                    <p class="text-muted small flex-grow-1">{{ dept.description }}</p>
+                    <div class="small text-muted border-top pt-3 mt-2 mb-3">
+                        <div><i class="bi bi-building me-2 text-primary"></i>Location: {{ dept.floor }}</div>
+                        <div><i class="bi bi-telephone me-2 text-primary"></i>Extension: Ext. {{ dept.phone_ext }}</div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'doctors' %}?department={{ dept.id }}" class="btn btn-outline-hms btn-sm flex-grow-1">
+                            View Doctors
+                        </a>
+                        <a href="{% url 'book_appointment' %}?department={{ dept.id }}" class="btn btn-hms btn-sm flex-grow-1">
+                            Book Slot
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12">
+                <div class="hms-card p-5 text-center text-muted">No departments added yet.</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

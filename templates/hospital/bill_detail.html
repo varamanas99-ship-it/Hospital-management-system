@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}Invoice {{ bill.bill_number }} | CarePlus Multi-Specialty Hospital{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+                    <a href="{% url 'dashboard_redirect' %}" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+                    </a>
+                    <button type="button" onclick="window.print()" class="btn btn-outline-hms btn-sm" title="Choose Save as PDF in the print dialog">
+                        <i class="bi bi-file-earmark-pdf me-1"></i>Download PDF / Print
+                    </button>
+                </div>
+
+                <div class="hms-card p-4 p-md-5">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 pb-4 border-bottom mb-4">
+                        <div>
+                            <h3 class="fw-bold text-primary mb-1"><i class="bi bi-hospital-fill me-2"></i>CarePlus Multi-Specialty Hospital</h3>
+                            <div class="small text-muted">SG Highway, Bodakdev, Ahmedabad &bull; GSTIN: 24AABCC1234D1Z5</div>
+                        </div>
+                        <div class="text-md-end">
+                            <h5 class="fw-bold mb-1">INVOICE {{ bill.bill_number }}</h5>
+                            <span class="badge badge-status-{{ bill.status }} fs-6">{{ bill.status }}</span>
+                            <div class="small text-muted mt-1">Issued: {{ bill.created_at|date:"d M Y" }}</div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-4 small">
+                        <div class="col-md-6">
+                            <div class="text-muted text-uppercase fw-semibold">Billed To</div>
+                            <div class="fw-bold fs-6">{{ bill.patient.user.get_display_name }}</div>
+                            <div>Patient ID: {{ bill.patient.patient_code }}</div>
+                            <div>Phone: {{ bill.patient.user.phone|default:"-" }}</div>
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            {% if bill.appointment %}
+                            <div class="text-muted text-uppercase fw-semibold">Consultation Reference</div>
+                            <div class="fw-semibold">{{ bill.appointment.appointment_number }}</div>
+                            <div>Dr. {{ bill.appointment.doctor.user.get_display_name }} ({{ bill.appointment.department.name }})</div>
+                            {% endif %}
+                            {% if bill.paid_at %}
+                            <div class="text-success mt-1">Paid via {{ bill.payment_method }} on {{ bill.paid_at|date:"d M Y, h:i A" }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="table-responsive mb-4">
+                        <table class="table table-bordered align-middle small">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Charge Description</th>
+                                    <th class="text-end">Amount (₹)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Doctor Consultation Fee</td>
+                                    <td class="text-end">₹{{ bill.consultation_fee }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Pharmacy / Medicine Charges</td>
+                                    <td class="text-end">₹{{ bill.medicine_charges }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Laboratory &amp; Diagnostic Charges</td>
+                                    <td class="text-end">₹{{ bill.lab_charges }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Room / Procedure / Other Charges</td>
+                                    <td class="text-end">₹{{ bill.other_charges }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-success">Discount</td>
+                                    <td class="text-end text-success">- ₹{{ bill.discount }}</td>
+                                </tr>
+                                <tr class="table-primary fw-bold fs-6">
+                                    <td>Total Net Payable</td>
+                                    <td class="text-end">₹{{ bill.total_amount }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {% if bill.notes %}
+                    <p class="small text-muted mb-4"><strong>Remarks:</strong> {{ bill.notes }}</p>
+                    {% endif %}
+
+                    {% if bill.status == 'Unpaid' %}
+                        {% if user.is_patient_role %}
+                        <div class="p-3 bg-light rounded-3 border no-print">
+                            <h6 class="fw-bold mb-2">Complete Payment</h6>
+                            <p class="small text-warning-emphasis mb-2">Demo mode only: no real payment is processed.</p>
+                            <form method="post" action="{% url 'pay_bill' bill.pk %}" class="row g-2 align-items-center">
+                                {% csrf_token %}
+                                <div class="col-md-6">
+                                    <select name="payment_method" class="form-select">
+                                        <option value="UPI">UPI</option>
+                                        <option value="Card">Credit / Debit Card</option>
+                                        <option value="NetBanking">Net Banking</option>
+                                        <option value="Cash">Cash at Counter</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <button type="submit" class="btn btn-hms w-100">
+                                        <i class="bi bi-check-circle me-1"></i>Pay ₹{{ bill.total_amount }} Now
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-warning small mb-0 no-print">
+                            <i class="bi bi-hourglass-split me-1"></i>
+                            <strong>Payment Pending:</strong> Waiting for the patient to complete payment from their Patient Dashboard.
+                        </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% endblock %}

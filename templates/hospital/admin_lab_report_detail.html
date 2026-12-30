@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block title %}Lab Report {{ report_number }} | CarePlus HMS{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-9">
+                <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+                    <a href="{{ back_url }}" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-arrow-left me-1"></i>{{ back_label }}
+                    </a>
+                    <button type="button" onclick="window.print()" class="btn btn-outline-hms btn-sm">
+                        <i class="bi bi-printer me-1"></i>Print / Save PDF
+                    </button>
+                </div>
+
+                <div class="hms-card p-4 p-md-5">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 pb-4 border-bottom mb-4">
+                        <div>
+                            <h3 class="fw-bold text-primary mb-1">
+                                <i class="bi bi-hospital-fill me-2"></i>CarePlus Multi-Specialty Hospital
+                            </h3>
+                            <div class="small text-muted">SG Highway, Ahmedabad &bull; Laboratory Department</div>
+                        </div>
+                        <div class="text-md-end">
+                            <h5 class="fw-bold mb-1">LAB REPORT {{ report_number }}</h5>
+                            <div class="small text-muted">Generated: {{ generated_at|date:"d M Y, h:i A" }}</div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <div class="text-muted small text-uppercase fw-semibold">Patient</div>
+                            <div class="fw-bold fs-6">{{ patient.user.get_display_name }}</div>
+                            <div class="small">Patient ID: {{ patient.patient_code }}</div>
+                            <div class="small">Phone: {{ patient.user.phone|default:"-" }}</div>
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            <div class="text-muted small text-uppercase fw-semibold">Requested By Doctor</div>
+                            <div class="fw-bold">
+                                {% if ordered_by %}Dr. {{ ordered_by.user.get_display_name }}{% else %}-{% endif %}
+                            </div>
+                            <div class="text-muted small text-uppercase fw-semibold">Report Status</div>
+                            <span class="badge bg-success">Result Ready</span>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Test</th>
+                                    <th>Result</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in orders %}
+                                <tr>
+                                    <td class="fw-semibold">{{ order.test_name }}</td>
+                                    <td>{{ order.result|default:"-"|linebreaksbr }}</td>
+                                    <td><span class="badge bg-success">{{ order.status }}</span></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="alert alert-info small mb-0 mt-4">
+                        This report is generated from laboratory records. Please consult your doctor for interpretation.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
